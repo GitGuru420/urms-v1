@@ -44,17 +44,61 @@ def user_logout(request):
     return redirect('landing_page')
 
 
+# SUPERUSER MASTER DASHBOARD (Not Completed Yet)
+@login_required(login_url='login')
+def superuser_dashboard(request):
+    if not request.user.is_superuser:
+        return redirect('login')
+        
+    faculties = Faculty.objects.all()
+    selected_faculty_id = request.GET.get('faculty', 'All')
+    selected_dept_id = request.GET.get('department', 'All')
+    selected_day = request.GET.get('day', 'All')
+    
+    departments = Department.objects.all()
+    routines = Routine.objects.all()
+    
+    if selected_faculty_id != 'All':
+        departments = departments.filter(faculty_id=selected_faculty_id)
+        routines = routines.filter(department__faculty_id=selected_faculty_id)
+        
+    if selected_dept_id != 'All':
+        routines = routines.filter(department_id=selected_dept_id)
+        
+    if selected_day != 'All':
+        routines = routines.filter(day_of_week=selected_day)
+        
+    routines = routines.select_related('course', 'teacher', 'room', 'department', 'timeslot')
+    
+    stats = {
+        'total_faculties': faculties.count(),
+        'total_depts': Department.objects.count(),
+        'active_classes': Routine.objects.count(),
+    }
+    
+    days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    
+    context = {
+        'faculties': faculties,
+        'departments': departments,
+        'routines': routines,
+        'selected_faculty': selected_faculty_id,
+        'selected_dept': selected_dept_id,
+        'selected_day': selected_day,
+        'stats': stats,
+        'days': days,
+    }
+    return render(request, 'routines/superuser.html', context)
+
+
 def view_routine(request):
     return HttpResponse("Public routine view (Branch 9) | <a href='/'>Home</a>")
 
 # ======================
 # TEMPORARY PLACEHOLDERS
 # ======================
-@login_required(login_url='login')
-def superuser_dashboard(request):
-    if not request.user.is_superuser:
-        return redirect('login')
-    return HttpResponse("Superuser dashboard (Branch 5) | <a href='/logout/'>Logout</a>")
+
+
 
 @login_required(login_url='login')
 def faculty_admin_dashboard(request):
