@@ -15,4 +15,7 @@ urlpatterns = [
     path('faculty-dashboard/', views.faculty_admin_dashboard, name='faculty_admin_dashboard'),
     path('department-dashboard/', views.dept_admin_dashboard, name='dept_admin_dashboard'),
     path('teacher-space/', views.teacher_dashboard, name='teacher_dashboard'),
+
+    # Actions
+    path('delete-routine/<int:routine_id>/', views.delete_routine, name='delete_routine'),
 ]
