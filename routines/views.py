@@ -91,8 +91,48 @@ def superuser_dashboard(request):
     return render(request, 'routines/superuser.html', context)
 
 
+# PUBLIC ROUTINE VIEW (no login required)
 def view_routine(request):
-    return HttpResponse("Public routine view (Branch 9) | <a href='/'>Home</a>")
+    # 1. Load dynamic days and departments from the backend
+    days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+    departments = Department.objects.all().order_by('name')
+    
+    # 2. Get Form Inputs
+    day = request.GET.get('day', '').strip()
+    department_id = request.GET.get('department', '').strip()
+    semester = request.GET.get('semester', '').strip()
+    group_no = request.GET.get('group_no', '').strip()
+    
+    routines = None
+    search_triggered = False
+    
+    # 3. Validation: the search runs only when all fields are filled
+    if day and department_id and semester and group_no:
+        search_triggered = True
+        routines = Routine.objects.filter(
+            day_of_week=day,
+            department_id=department_id,
+            semester=semester,
+            group_no=group_no
+        ).select_related('course', 'teacher', 'room', 'timeslot')
+    
+    # Pack parameters to retain values after form submission
+    queries = {
+        'day': day,
+        'department': department_id,
+        'semester': semester,
+        'group_no': group_no
+    }
+    
+    context = {
+        'days': days,
+        'departments': departments,
+        'routines': routines,
+        'search_triggered': search_triggered,
+        'queries': queries
+    }
+    
+    return render(request, 'routines/view_routine.html', context)
 
 
 
