@@ -298,7 +298,7 @@ def faculty_admin_dashboard(request):
         writer.writerow(['Department', 'Day', 'Time', 'Course Code', 'Course Title', 'Teacher', 'Room', 'Semester', 'Group'])
         
         for r in master_routines:
-            writer.writerow([r.department.name, r.day_of_week, f"{r.timeslot.start_time}", r.course.course_code, r.course.title, r.teacher.name, r.room.room_number, r.semester, r.group_no])
+            writer.writerow([r.department.name, r.day_of_week, f"{r.timeslot.start_time}", r.course.course_code, r.course.title, r.teacher.name, r.room.room_number if r.room else 'Online', r.semester, r.group_no])
         return response
     
 
@@ -315,15 +315,162 @@ def faculty_admin_dashboard(request):
     }
     return render(request, 'routines/faculty_admin.html', context)
 
-# ======================
-# TEMPORARY PLACEHOLDERS
-# ======================
 
+# DEPENDENT INNER WORKSPACES
 @login_required(login_url='login')
 def dept_admin_dashboard(request):
     if not hasattr(request.user, 'deptadminprofile'):
         return redirect('login')
-    return HttpResponse("Dept Admin dashboard (Branch 7) | <a href='/logout/'>Logout</a>")
+        
+    dept_admin = request.user.deptadminprofile
+    dept = dept_admin.department
+    parent_faculty = dept.faculty
+    
+    if request.method == 'POST':
+        # FEATURE 1: CREATE TEACHER
+        if 'create_teacher' in request.POST:
+            teacher_id = request.POST.get('teacher_id', '').strip()
+            name = request.POST.get('name', '').strip()
+            username = request.POST.get('username', '').strip()
+            password = request.POST.get('password', '').strip()
+            
+            if User.objects.filter(username=username).exists():
+                messages.error(request, f"Username '{username}' is already taken.")
+            elif Teacher.objects.filter(teacher_id=teacher_id).exists():
+                messages.error(request, f"Teacher ID '{teacher_id}' already exists.")
+            else:
+                new_user = User.objects.create_user(username=username, password=password)
+                Teacher.objects.create(user=new_user, name=name, department=dept, teacher_id=teacher_id)
+                messages.success(request, f"Success! Teacher {name} ({teacher_id}) created.")
+            return redirect('dept_admin_dashboard')
+            
+        # FEATURE 2: CREATE COURSE
+        elif 'create_course' in request.POST:
+            code = request.POST.get('course_code', '').strip()
+            title = request.POST.get('title', '').strip()
+            
+            if Course.objects.filter(course_code__iexact=code, department=dept).exists():
+                messages.error(request, f"Course '{code}' already exists.")
+            else:
+                Course.objects.create(course_code=code, title=title, department=dept)
+                messages.success(request, f"Course [{code}] successfully added.")
+            return redirect('dept_admin_dashboard')
+
+        # FEATURE 3: ASSIGN ROUTINE (Updated with Error Handling)
+        elif 'assign_routine' in request.POST:
+            routine_id = request.POST.get('routine_id')
+        course_id = request.POST.get('course_id')
+        teacher_id = request.POST.get('teacher_id_fk')
+        room_id = request.POST.get('room_id') 
+        timeslot_id = request.POST.get('timeslot_id')
+        day_of_week = request.POST.get('day_of_week')
+        semester = request.POST.get('semester')
+        group_no = request.POST.get('group_no')
+        class_type = request.POST.get('class_type')
+        is_online = request.POST.get('is_online') == 'true' 
+        section = request.POST.get('section') if class_type == 'Lab' else None
+
+        try:
+            course = Course.objects.get(id=course_id)
+            teacher = Teacher.objects.get(id=teacher_id)
+            timeslot = Timeslot.objects.get(id=timeslot_id)
+            
+            room = None
+            if not is_online and room_id:
+                room = Room.objects.get(id=room_id)
+
+            if routine_id:
+                routine = Routine.objects.get(id=routine_id)
+                routine.course = course
+                routine.teacher = teacher
+                routine.room = room
+                routine.timeslot = timeslot
+                routine.day_of_week = day_of_week
+                routine.semester = semester
+                routine.group_no = group_no
+                routine.class_type = class_type
+                routine.is_online = is_online
+                routine.section = section
+                routine.save()
+                messages.success(request, "Routine instance updated successfully!")
+            else:
+                Routine.objects.create(
+                    department=dept, 
+                    course=course,
+                    teacher=teacher,
+                    room=room,
+                    timeslot=timeslot,
+                    day_of_week=day_of_week,
+                    semester=semester,
+                    group_no=group_no,
+                    class_type=class_type,
+                    is_online=is_online,
+                    section=section
+                )
+                messages.success(request, "New routine block assigned successfully!")
+
+        except Exception as e:
+            messages.error(request, f"Error processing routine: {str(e)}")
+            
+        return redirect('dept_admin_dashboard')
+    
+    # FEATURE 4: ADVANCED ROUTINE SEARCH
+    routines = None 
+
+    if 'search_day' in request.GET: 
+        
+        routines = Routine.objects.filter(department=dept).select_related('course', 'teacher', 'room', 'timeslot')
+        
+        search_day = request.GET.get('search_day')
+        search_room = request.GET.get('search_room')
+        search_time = request.GET.get('search_time')
+        search_teacher = request.GET.get('search_teacher')
+        
+        if search_day:
+            routines = routines.filter(day_of_week=search_day)
+        if search_room:
+            routines = routines.filter(room_id=search_room)
+        if search_time:
+            routines = routines.filter(timeslot_id=search_time)
+        if search_teacher:
+            routines = routines.filter(teacher_id=search_teacher)
+
+   
+    # FEATURE 5: CSV/EXCEL EXPORT
+    if request.GET.get('export_csv') == '1':
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = f'attachment; filename="{dept.name}_Routine_Export.csv"'
+        
+        writer = csv.writer(response)
+        writer.writerow(['Day', 'Time', 'Course Code', 'Course Title', 'Teacher', 'Room', 'Semester', 'Group'])
+        
+        for r in routines:
+            writer.writerow([
+                r.day_of_week, 
+                f"{r.timeslot.start_time.strftime('%I:%M %p')} - {r.timeslot.end_time.strftime('%I:%M %p')}",
+                r.course.course_code, r.course.title, r.teacher.name, 
+                r.room.room_number if r.room else 'Online', r.semester, r.group_no
+            ])
+        return response
+
+    # Basic queries for dropdowns and lists
+    courses = Course.objects.filter(department=dept)
+    teachers = Teacher.objects.filter(department=dept).order_by('name') 
+    faculty_rooms = Room.objects.filter(faculty=parent_faculty).order_by('floor_no', 'room_number')
+    timeslots = Timeslot.objects.all().order_by('start_time')
+    days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    
+    context = {
+        'dept_admin': dept_admin, 'dept': dept, 'routines': routines,
+        'faculty_rooms': faculty_rooms, 'courses': courses, 'teachers': teachers,
+        'timeslots': timeslots, 'days': days,
+    }
+    return render(request, 'routines/dept_admin.html', context)
+
+
+# ======================
+# TEMPORARY PLACEHOLDERS
+# ======================
 
 @login_required(login_url='login')
 def teacher_dashboard(request):
