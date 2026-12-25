@@ -468,15 +468,59 @@ def dept_admin_dashboard(request):
     return render(request, 'routines/dept_admin.html', context)
 
 
-# ======================
-# TEMPORARY PLACEHOLDERS
-# ======================
-
+""" TEACHER DASHBOARD VERSION-1 DONE"""
 @login_required(login_url='login')
 def teacher_dashboard(request):
-    if not hasattr(request.user, 'teacher'):
-        return redirect('login')
-    return HttpResponse("Teacher dashboard (Branch 8) | <a href='/logout/'>Logout</a>")
+    # Get Logged-in Teacher Info
+    teacher = get_object_or_404(Teacher, user=request.user)
+    # Count Total Class In a Week
+    total_weekly_classes = Routine.objects.filter(teacher=teacher).count()
+
+    # LOGIC: Advanced Search Parameters
+    days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+    timeslots = Timeslot.objects.all().order_by('start_time')
+
+    search_day = request.GET.get('search_day')
+    search_time = request.GET.get('search_time')
+
+    # Base query for Global Master Routine
+    master_routines = Routine.objects.filter(teacher=teacher).select_related('course', 'room', 'timeslot', 'department')
+
+    # Apply filters dynamically if user searched for anything
+    if search_day:
+        master_routines = master_routines.filter(day_of_week=search_day)
+    if search_time:
+        master_routines = master_routines.filter(timeslot_id=search_time)
+
+    # LOGIC: CSV Export Handler
+    if request.GET.get('export_csv') == '1':
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = f'attachment; filename="{teacher.name}_Routine_Export.csv"'
+        
+        writer = csv.writer(response)
+        writer.writerow(['Day', 'Time', 'Course Code', 'Course Title', 'Room', 'Semester', 'Group'])
+        
+        for r in master_routines:
+            writer.writerow([
+                r.day_of_week,
+                f"{r.timeslot.start_time.strftime('%I:%M %p')} - {r.timeslot.end_time.strftime('%I:%M %p')}",
+                r.course.course_code,
+                r.course.title,
+                f"Room {r.room.room_number}" if (r.room and not r.room.is_online) else "Online",
+                r.semester,
+                r.group_no
+            ])
+        return response
+
+    context = {
+        'teacher': teacher,
+        'total_weekly_classes': total_weekly_classes,
+        'days': days,
+        'timeslots': timeslots,
+        'master_routines': master_routines,
+    }
+    
+    return render(request, 'routines/teacher_dashboard.html', context)
 
 
 @login_required(login_url='login')
