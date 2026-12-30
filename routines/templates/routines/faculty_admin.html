@@ -282,8 +282,7 @@
                     <select name="course" id="form-course" required
                         class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
                         <option value="">Select Course...</option>
-                        {% for c in courses %}<option value="{{ c.id }}">{{ c.course_code }} - {{ c.title }}</option>{%
-                        endfor %}
+                        {% for c in courses %}<option value="{{ c.id }}">{{ c.course_code }} - {{ c.title }}</option>{% endfor %}
                     </select>
                 </div>
 
@@ -341,8 +340,7 @@
                     <select name="timeslot" id="form-timeslot" required
                         class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
                         <option value="">Select Timeslot...</option>
-                        {% for ts in timeslots %}<option value="{{ ts.id }}">{{ ts.start_time|time:"h:i A" }} - {{
-                            ts.end_time|time:"h:i A" }}</option>{% endfor %}
+                        {% for ts in timeslots %}<option value="{{ ts.id }}">{{ ts.start_time|time:"h:i A" }} - {{ ts.end_time|time:"h:i A" }}</option>{% endfor %}
                     </select>
                 </div>
 
@@ -385,8 +383,7 @@
                     class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
                     <option value="">All Departments</option>
                     {% for d in departments %}
-                    <option value="{{ d.id }}" {% if request.GET.search_dept==d.id|stringformat:"s" %}selected{% endif
-                        %}>{{ d.name }}</option>
+                    <option value="{{ d.id }}" {% if request.GET.search_dept == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
                     {% endfor %}
                 </select>
 
@@ -394,7 +391,7 @@
                     class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
                     <option value="">All Days</option>
                     {% for d in days %}
-                    <option value="{{ d }}" {% if request.GET.search_day==d %}selected{% endif %}>{{ d }}</option>
+                    <option value="{{ d }}" {% if request.GET.search_day == d %}selected{% endif %}>{{ d }}</option>
                     {% endfor %}
                 </select>
 
@@ -402,8 +399,7 @@
                     class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
                     <option value="">All Rooms</option>
                     {% for r in rooms %}
-                    <option value="{{ r.id }}" {% if request.GET.search_room==r.id|stringformat:"s" %}selected{% endif
-                        %}>Room {{ r.room_number }}</option>
+                    <option value="{{ r.id }}" {% if request.GET.search_room == r.id|stringformat:"s" %}selected{% endif %}>Room {{ r.room_number }}</option>
                     {% endfor %}
                 </select>
 
@@ -411,8 +407,7 @@
                     class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
                     <option value="">All Times</option>
                     {% for slot in timeslots %}
-                    <option value="{{ slot.id }}" {% if request.GET.search_time==slot.id|stringformat:"s" %}selected{%
-                        endif %}>{{ slot.start_time|time:"h:i A" }}</option>
+                    <option value="{{ slot.id }}" {% if request.GET.search_time == slot.id|stringformat:"s" %}selected{% endif %}>{{ slot.start_time|time:"h:i A" }}</option>
                     {% endfor %}
                 </select>
 
@@ -420,8 +415,7 @@
                     class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
                     <option value="">All Teachers</option>
                     {% for t in teachers %}
-                    <option value="{{ t.id }}" {% if request.GET.search_teacher==t.id|stringformat:"s" %}selected{%
-                        endif %}>{{ t.name }}</option>
+                    <option value="{{ t.id }}" {% if request.GET.search_teacher == t.id|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -452,15 +446,13 @@
                 class="p-3 border border-gray-200 rounded-xl bg-slate-50 border-l-4 border-l-indigo-500 text-xs shadow-sm flex flex-col justify-between">
                 <div>
                     <div class="flex justify-between font-bold mb-2 text-slate-800">
-                        <span>{{ r.day_of_week|slice:":3"|upper }} <br> {{ r.timeslot.start_time|time:"h:i A" }} - {{
-                            r.timeslot.end_time|time:"h:i A" }}</span>
+                        <span>{{ r.day_of_week|slice:":3"|upper }} <br> {{ r.timeslot.start_time|time:"h:i A" }} - {{ r.timeslot.end_time|time:"h:i A" }}</span>
                         {% if r.is_online %}
                         <span
                             class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-right text-[10px] font-black">🌐
                             ONLINE <br> {{ r.class_type|upper }}</span>
                         {% else %}
-                        <span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded text-right text-[10px]">Room: {{
-                            r.room.room_number }} <br> Floor: {{ r.room.floor_no }}</span>
+                        <span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded text-right text-[10px]">Room: {{ r.room.room_number }} <br> Floor: {{ r.room.floor_no }}</span>
                         {% endif %}
                     </div>
                     <div class="font-black text-indigo-700 text-sm flex justify-between items-center">
