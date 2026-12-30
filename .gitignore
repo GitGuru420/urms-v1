@@ -1,21 +1,5 @@
-# Python
-*.pyc
-__pycache__/
-
-# Django
-db.sqlite3
-media/
-staticfiles/
-
-# Virtual env
 venv/
-env/
-
-# Secrets
+db.sqlite3
+__pycache__/
 .env
-
-# OS / IDE
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
+staticfiles/
