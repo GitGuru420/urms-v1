@@ -1,0 +1,602 @@
+{% extends 'routines/base.html' %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <div class="flex justify-between items-center bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <a href="{% url 'faculty_admin_dashboard' %}"
+            class="text-xs font-bold text-slate-700 tracking-wider hover:text-red-700 transition-colors cursor-pointer">
+            URMS FACULTY ADMINISTRATOR CONSOLE
+        </a>
+        <a href="{% url 'logout' %}"
+            class="bg-red-50 hover:bg-red-100 text-red-700 font-bold px-4 py-2 rounded-lg text-xs uppercase tracking-wide transition-all">Sign-Out</a>
+    </div>
+
+    {% if messages %}
+    <div class="space-y-2">
+        {% for message in messages %}
+        <div
+            class="p-4 rounded-xl text-xs font-bold {% if message.tags == 'success' %} bg-emerald-50 text-emerald-700 {% else %} bg-red-50 text-red-700 {% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div
+        class="bg-slate-900 text-white p-6 rounded-2xl shadow-lg flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-indigo-400">Faculty Administrator Level</span>
+            <h1 class="text-2xl md:text-3xl font-black tracking-tight mt-1">Welcome, <br> {{ current_faculty.name }}
+            </h1>
+            <p class="text-xs text-slate-400 mt-1">Centralized management dashboard for your faculty.</p>
+        </div>
+
+        <div class="flex items-center gap-3 w-full lg:w-auto">
+            <div
+                class="bg-slate-800 border border-slate-700 px-5 py-3 rounded-xl flex items-center gap-4 flex-1 lg:flex-none hover:bg-slate-750 transition-colors">
+                <div class="bg-indigo-500/20 p-2.5 rounded-lg text-indigo-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Departments</p>
+                    <p class="text-2xl font-black text-white leading-none mt-1">{{ departments.count }}</p>
+                </div>
+            </div>
+
+            <div
+                class="bg-slate-800 border border-slate-700 px-5 py-3 rounded-xl flex items-center gap-4 flex-1 lg:flex-none hover:bg-slate-750 transition-colors">
+                <div class="bg-emerald-500/20 p-2.5 rounded-lg text-emerald-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Total Rooms</p>
+                    <p class="text-2xl font-black text-white leading-none mt-1">{{ rooms.count }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <button onclick="togglePanel('panel-view-rooms')"
+            class="bg-white border border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 text-slate-700 font-bold py-3 px-2 rounded-xl text-xs uppercase tracking-wide transition-all shadow-sm">View
+            All Rooms</button>
+        <button onclick="togglePanel('panel-create-room')"
+            class="bg-white border border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 text-slate-700 font-bold py-3 px-2 rounded-xl text-xs uppercase tracking-wide transition-all shadow-sm">+
+            New Room</button>
+        <button onclick="togglePanel('panel-create-dept')"
+            class="bg-white border border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 text-slate-700 font-bold py-3 px-2 rounded-xl text-xs uppercase tracking-wide transition-all shadow-sm">+
+            New Dept</button>
+        <button onclick="togglePanel('panel-create-admin')"
+            class="bg-white border border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 text-slate-700 font-bold py-3 px-2 rounded-xl text-xs uppercase tracking-wide transition-all shadow-sm">+
+            Dept Admin</button>
+        <button onclick="togglePanel('panel-create-course')"
+            class="bg-white border border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 text-slate-700 font-bold py-3 px-2 rounded-xl text-xs uppercase tracking-wide transition-all shadow-sm">+
+            New Course</button>
+        <button onclick="togglePanel('panel-assign-class')"
+            class="bg-indigo-600 border border-indigo-700 hover:bg-indigo-700 text-white font-black py-3 px-2 rounded-xl text-xs uppercase tracking-wide transition-all shadow-sm">Assign
+            Class</button>
+    </div>
+
+    <div id="action-panels-container">
+
+        <div id="panel-view-rooms" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+            <h2 class="text-xs font-black uppercase tracking-wide text-gray-900 mb-4">Our Classrooms</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                {% for r in rooms %}
+                <div
+                    class="p-3 border border-gray-200 rounded-lg {% if r.is_online %}bg-emerald-50 border-emerald-200{% else %}bg-slate-50{% endif %}">
+                    <div class="h-full flex items-center justify-center">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="font-black text-sm text-slate-800">R: {{ r.room_number }}</div>
+                            <div class="font-black text-sm text-slate-800">F: {{ r.floor_no }}</div>
+                            <div class="text-[10px] text-gray-400 font-semibold">Capacity: {{ r.capacity }}</div>
+                            <div class="text-[10px] text-gray-400 font-semibold">Class: {{ r.class_type }}</div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-span-full text-center py-6 text-xs text-gray-400 font-bold">No global rooms created yet.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="panel-create-room"
+            class="hidden bg-white p-6 rounded-2xl shadow-sm border border-gray-200 max-w-2xl mx-auto">
+            <h2 class="text-xs font-black uppercase tracking-wide text-gray-900 mb-4">Create Resource Room Asset</h2>
+            <form method="POST" action="" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_room">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Room
+                            Number *</label>
+                        <input type="text" name="room_number" required placeholder="e.g. 301"
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Floor
+                            Number *</label>
+                        <input type="text" name="floor_no" required placeholder="e.g. 3rd Floor"
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Seating
+                            Capacity *</label>
+                        <input type="number" name="capacity" required placeholder="e.g. 40"
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Classroom
+                            Type *</label>
+                        <select name="class_type" required
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                            <option value="">Select Type...</option>
+                            <option value="Theory">Theory</option>
+                            <option value="Lab">Lab</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full bg-slate-900 hover:bg-black text-white font-black py-3 rounded-lg text-xs tracking-wider uppercase transition-all shadow-sm">Save
+                    Global Room</button>
+            </form>
+        </div>
+
+        <div id="panel-create-dept"
+            class="hidden bg-white p-6 rounded-2xl shadow-sm border border-gray-200 max-w-2xl mx-auto">
+            <h2 class="text-xs font-black uppercase tracking-wide text-gray-900 mb-4">Create Academic Department Unit
+            </h2>
+            <form method="POST" action="" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_department">
+                <div class="grid grid-cols-1 gap-4 text-sm">
+                    <div>
+                        <label
+                            class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Department
+                            Name *</label>
+                        <input type="text" name="name" required placeholder="e.g. Computer Science and Engineering"
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full bg-slate-900 hover:bg-black text-white font-black py-3 rounded-lg text-xs tracking-wider uppercase transition-all shadow-sm">Instantiate
+                    Department</button>
+            </form>
+        </div>
+
+        <div id="panel-create-admin"
+            class="hidden bg-white p-6 rounded-2xl shadow-sm border border-gray-200 max-w-2xl mx-auto">
+            <h2 class="text-xs font-black uppercase tracking-wide text-gray-900 mb-4">Provision Department Executive
+                Administrator</h2>
+            <form method="POST" action="" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_dept_admin">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">System
+                            Username *</label>
+                        <input type="text" name="username" required
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Access
+                            Security Password *</label>
+                        <input type="password" name="password" required
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Target
+                            Domain Allocation *</label>
+                        <select name="department" required
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                            <option value="">Select Domain...</option>
+                            {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full bg-slate-900 hover:bg-black text-white font-black py-3 rounded-lg text-xs tracking-wider uppercase transition-all shadow-sm">Authorize
+                    Dept Admin</button>
+            </form>
+        </div>
+
+        <div id="panel-create-course"
+            class="hidden bg-white p-6 rounded-2xl shadow-sm border border-gray-200 max-w-2xl mx-auto">
+            <h2 class="text-xs font-black uppercase tracking-wide text-gray-900 mb-4">Create New Course Module</h2>
+            <form method="POST" action="" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_course">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Course
+                            Code *</label>
+                        <input type="text" name="course_code" required
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Course
+                            Title *</label>
+                        <input type="text" name="title" required
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label
+                            class="text-[11px] font-bold text-gray-700 block mb-1 uppercase tracking-wider">Department
+                            Namespace *</label>
+                        <select name="department" required
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                            <option value="">Select Department...</option>
+                            {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3 rounded-lg text-xs tracking-wider uppercase transition-all shadow-sm">Save
+                    Course Module</button>
+            </form>
+        </div>
+
+        <div id="panel-assign-class" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+            <h2 class="text-xs font-black uppercase tracking-wide text-gray-900 mb-4" id="form-panel-title">Centralized
+                Scheduling Engine Allocation</h2>
+
+            <form method="POST" action="" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 text-xs">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="assign_class">
+
+                <input type="hidden" name="routine_id" id="form-routine-id" value="">
+
+                <div>
+                    <label class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Academic
+                        Department</label>
+                    <select name="department" id="form-department" required
+                        class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                        <option value="">Select Dept Scope...</option>
+                        {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Instructor
+                        (Global Access List)</label>
+                    <select name="teacher" id="form-teacher" required
+                        class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                        <option value="">Select Teacher Name...</option>
+                        {% for t in teachers %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Course Module
+                        Allocation</label>
+                    <select name="course" id="form-course" required
+                        class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                        <option value="">Select Course...</option>
+                        {% for c in courses %}<option value="{{ c.id }}">{{ c.course_code }} - {{ c.title }}</option>{%
+                        endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Class
+                        Type</label>
+                    <select name="class_type" id="form-class-type" required
+                        class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                        <option value="Theory">Theory</option>
+                        <option value="Lab">Lab</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Class
+                        Mode</label>
+                    <select name="is_online" id="form-is-online" required
+                        class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                        <option value="false">Offline (On-Campus)</option>
+                        <option value="true">Online (Virtual)</option>
+                    </select>
+                </div>
+
+                <div id="wrapper-section" class="hidden">
+                    <label class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Lab
+                        Section</label>
+                    <input type="text" name="section" id="form-section" placeholder="e.g. A1, B2"
+                        class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                </div>
+
+                <div id="wrapper-room">
+                    <label class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Classroom
+                        Facility</label>
+                    <select name="room" id="form-room" required
+                        class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                        <option value="">Select Room Facility...</option>
+                        {% for r in rooms %}<option value="{{ r.id }}">Room {{ r.room_number }} ({{ r.class_type }})
+                        </option>{% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Day
+                        Execution</label>
+                    <select name="day_of_week" id="form-day" required
+                        class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                        <option value="">Select Day...</option>
+                        {% for d in days %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Timeslot
+                        Frame</label>
+                    <select name="timeslot" id="form-timeslot" required
+                        class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                        <option value="">Select Timeslot...</option>
+                        {% for ts in timeslots %}<option value="{{ ts.id }}">{{ ts.start_time|time:"h:i A" }} - {{
+                            ts.end_time|time:"h:i A" }}</option>{% endfor %}
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label
+                            class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Semester</label>
+                        <input type="text" name="semester" id="form-semester" placeholder="e.g. 8" required
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                    <div>
+                        <label
+                            class="font-bold text-gray-700 block mb-1 uppercase tracking-wider text-[10px]">Group</label>
+                        <input type="text" name="group_no" id="form-group" placeholder="e.g. A" required
+                            class="w-full bg-slate-50 border border-gray-300 rounded-lg p-2.5 font-semibold focus:ring-2 focus:ring-indigo-400">
+                    </div>
+                </div>
+
+                <div class="col-span-full pt-1">
+                    <button type="submit" id="form-submit-btn"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3 rounded-lg text-xs tracking-wider uppercase transition-all shadow-sm">Commit
+                        System Routine Allocation</button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-5">
+        <div>
+            <h2 class="text-base font-black uppercase tracking-wide text-gray-900">🔍 Search & Matrix Export</h2>
+            <p class="text-xs text-gray-500 mt-1">Cross-reference active routine deployments across the central
+                institutional system.</p>
+        </div>
+
+        <form method="GET" class="bg-slate-50 p-5 rounded-xl border border-gray-200">
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3 text-xs mb-4">
+
+                <select name="search_dept"
+                    class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
+                    <option value="">All Departments</option>
+                    {% for d in departments %}
+                    <option value="{{ d.id }}" {% if request.GET.search_dept==d.id|stringformat:"s" %}selected{% endif
+                        %}>{{ d.name }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="search_day"
+                    class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
+                    <option value="">All Days</option>
+                    {% for d in days %}
+                    <option value="{{ d }}" {% if request.GET.search_day==d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="search_room"
+                    class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
+                    <option value="">All Rooms</option>
+                    {% for r in rooms %}
+                    <option value="{{ r.id }}" {% if request.GET.search_room==r.id|stringformat:"s" %}selected{% endif
+                        %}>Room {{ r.room_number }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="search_time"
+                    class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
+                    <option value="">All Times</option>
+                    {% for slot in timeslots %}
+                    <option value="{{ slot.id }}" {% if request.GET.search_time==slot.id|stringformat:"s" %}selected{%
+                        endif %}>{{ slot.start_time|time:"h:i A" }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="search_teacher"
+                    class="bg-white border border-gray-300 rounded-lg p-2.5 outline-none font-semibold focus:ring-2 focus:ring-indigo-400 transition-shadow">
+                    <option value="">All Teachers</option>
+                    {% for t in teachers %}
+                    <option value="{{ t.id }}" {% if request.GET.search_teacher==t.id|stringformat:"s" %}selected{%
+                        endif %}>{{ t.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button type="submit"
+                    class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-black py-3 rounded-lg text-xs tracking-wider uppercase transition-all shadow-sm">Search
+                    Network Matrix</button>
+                <button type="submit" name="export_csv" value="1"
+                    class="bg-green-600 hover:bg-green-700 text-white font-black py-3 px-6 rounded-lg text-xs flex items-center justify-center gap-2 transition-all shadow-sm">⬇️
+                    Export CSV</button>
+            </div>
+        </form>
+
+        <div
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-h-[600px] overflow-y-auto pr-2 pt-2">
+            {% if master_routines is None %}
+            <div
+                class="col-span-full text-center py-16 text-gray-400 font-bold text-xs border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
+                Use filters above to query schedules. No layout configurations are output by default.</div>
+            {% elif not master_routines %}
+            <div
+                class="col-span-full text-center py-16 text-gray-400 font-bold text-xs border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
+                No routine matches found matching this parameter footprint.</div>
+            {% else %}
+            {% for r in master_routines %}
+            <div
+                class="p-3 border border-gray-200 rounded-xl bg-slate-50 border-l-4 border-l-indigo-500 text-xs shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between font-bold mb-2 text-slate-800">
+                        <span>{{ r.day_of_week|slice:":3"|upper }} <br> {{ r.timeslot.start_time|time:"h:i A" }} - {{
+                            r.timeslot.end_time|time:"h:i A" }}</span>
+                        {% if r.is_online %}
+                        <span
+                            class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-right text-[10px] font-black">🌐
+                            ONLINE <br> {{ r.class_type|upper }}</span>
+                        {% else %}
+                        <span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded text-right text-[10px]">Room: {{
+                            r.room.room_number }} <br> Floor: {{ r.room.floor_no }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="font-black text-indigo-700 text-sm flex justify-between items-center">
+                        <span>{{ r.course.course_code }}</span>
+                        {% if r.class_type == 'Lab' and r.section %}
+                        <span
+                            class="bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded text-[10px] font-black tracking-wide border border-amber-200">SEC:
+                            {{ r.section }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="truncate text-gray-800 font-bold mb-2" title="{{ r.course.title }}">{{ r.course.title }}
+                    </div>
+                </div>
+
+                <div class="pt-2 mt-2 border-t border-gray-200 text-[11px] flex justify-between items-end">
+                    <div>
+                        <div class="text-gray-600 font-semibold mt-1">{{ r.teacher.name }}</div>
+                        <div class="text-gray-600 font-bold mt-1">Sem: {{ r.semester }} | Group: {{ r.group_no }}</div>
+                    </div>
+
+                    <div class="mt-1 flex flex-col items-end gap-1.5">
+
+                        <button type="button" onclick="populateRoutineEditForm({
+                                    id: '{{ r.id }}',
+                                    department_id: '{{ r.department.id }}',
+                                    teacher_id: '{{ r.teacher.id }}',
+                                    course_id: '{{ r.course.id }}',
+                                    class_type: '{{ r.class_type|default:'Theory' }}',
+                                    is_online: {% if r.is_online %}true{% else %}false{% endif %},
+                                    day_of_week: '{{ r.day_of_week }}',
+                                    timeslot_id: '{{ r.timeslot.id }}',
+                                    semester: '{{ r.semester }}',
+                                    group_no: '{{ r.group_no }}',
+                                    section: '{{ r.section|default:"" }}',
+                                    room_id: '{{ r.room.id|default:"" }}'
+                                })"
+                            class="w-full text-center text-[10px] bg-slate-200 hover:bg-indigo-600 hover:text-white text-gray-700 font-bold px-2 py-0.5 rounded transition-all cursor-pointer">
+                            ✏️ Edit
+                        </button>
+
+                        <a href="{% url 'delete_routine' r.id %}"
+                            onclick="return confirm('Are you sure you want to delete this routine block? This action cannot be undone.');"
+                            class="w-full text-center text-[10px] bg-red-100 hover:bg-red-600 hover:text-white text-red-700 font-bold px-2 py-0.5 rounded transition-all cursor-pointer">
+                            🗑️ Delete
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function togglePanel(panelId) {
+        const container = document.getElementById('action-panels-container');
+        const panels = container.children;
+        for (let i = 0; i < panels.length; i++) {
+            if (panels[i].id === panelId) {
+                panels[i].classList.toggle('hidden');
+            } else {
+                panels[i].classList.add('hidden');
+            }
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const classTypeSelect = document.getElementById("form-class-type");
+        const isOnlineSelect = document.getElementById("form-is-online");
+        const wrapperSection = document.getElementById("wrapper-section");
+        const wrapperRoom = document.getElementById("wrapper-room");
+        const roomSelect = document.getElementById("form-room");
+        const sectionInput = document.getElementById("form-section");
+
+        function engineFormValidator() {
+            // 1. Lab logic (show/hide section)
+            if (classTypeSelect.value === "Lab") {
+                wrapperSection.classList.remove("hidden");
+                sectionInput.setAttribute("required", "required");
+            } else {
+                wrapperSection.classList.add("hidden");
+                sectionInput.removeAttribute("required");
+                sectionInput.value = ""; // clear section value for Theory
+            }
+
+            // 2. Classroom logic (show/hide room)
+            if (isOnlineSelect.value === "true") {
+                wrapperRoom.classList.add("hidden");
+                roomSelect.removeAttribute("required");
+                roomSelect.value = ""; // clear room for Online
+            } else {
+                wrapperRoom.classList.remove("hidden");
+                roomSelect.setAttribute("required", "required");
+            }
+        }
+
+        classTypeSelect.addEventListener("change", engineFormValidator);
+        isOnlineSelect.addEventListener("change", engineFormValidator);
+
+        // initial check on page load / edit mode
+        engineFormValidator();
+    });
+
+    // global function to trigger the edit/update feature
+    function populateRoutineEditForm(data) {
+        // unhide the panel if hidden
+        document.getElementById("panel-assign-class").classList.remove("hidden");
+
+        // change title and button text to indicate update mode
+        document.getElementById("form-panel-title").innerText = "Update Existing Routine Instance";
+        document.getElementById("form-submit-btn").innerText = "Update System Routine Allocation";
+
+        // populate the data
+        document.getElementById("form-routine-id").value = data.id;
+        document.getElementById("form-department").value = data.department_id;
+        document.getElementById("form-teacher").value = data.teacher_id;
+        document.getElementById("form-course").value = data.course_id;
+        document.getElementById("form-class-type").value = data.class_type;
+        document.getElementById("form-is-online").value = data.is_online.toString();
+        document.getElementById("form-day").value = data.day_of_week;
+        document.getElementById("form-timeslot").value = data.timeslot_id;
+        document.getElementById("form-semester").value = data.semester;
+        document.getElementById("form-group").value = data.group_no;
+
+        if (data.class_type === "Lab") {
+            document.getElementById("form-section").value = data.section;
+        }
+        if (data.is_online === false) {
+            document.getElementById("form-room").value = data.room_id;
+        }
+
+        // re-validate input states
+        document.getElementById("form-class-type").dispatchEvent(new Event('change'));
+    }
+
+</script>
+{% endblock content %}
